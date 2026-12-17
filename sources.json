@@ -1,5 +1,5 @@
 {
-  "name": "LibreTV 自动源列表（2026-12-16 23:52 UTC 实测）",
+  "name": "LibreTV 自动源列表（2026-12-17 21:54 UTC 实测）",
   "version": 3,
   "sources": [
     {
@@ -18,18 +18,8 @@
       "isAdult": false
     },
     {
-      "name": "无尽",
-      "url": "https://api.wujinapi.me/api.php/provide/vod/",
-      "isAdult": false
-    },
-    {
       "name": "暴风",
       "url": "https://bfzyapi.com/api.php/provide/vod/",
-      "isAdult": false
-    },
-    {
-      "name": "最大",
-      "url": "http://zuidazy.me/api.php/provide/vod/",
       "isAdult": false
     },
     {
