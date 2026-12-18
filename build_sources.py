@@ -81,10 +81,14 @@ ADULT_WORDS = [
     "🔞", "成人", "福利", "麻豆", "黑料", "桃花", "黄色仓库", "souav", "xxav",
     "xingba", "杏吧", "湿乐园", "番号", "fhapi", "av资源", "搜av", "色猫",
     "老色", "danaizi", "大X子", "情色", "里番", "无码", "swag", "91porn",
-    "美少女", "白嫖", "水机", "香X儿", "黄av",
+    "美少女", "白嫖", "水机", "香X儿", "黄av", "xiaojizy",
 ]
 
 NAME_SUFFIX = re.compile(r"(资源站|采集站|资源|影视站|影视)$")
+
+# 名字里的成人标记前缀（decotv 目录爱加 🔞），判定前先洗掉：
+# 大而全站（JKUN/鲨鱼/辣椒/玉兔/森林/155 等）本身有正片，不该因这个前缀被整源跳过
+ADULT_MARK = re.compile(r"🔞|\[18\+\]|\(18\+\)|18\+")
 
 # ─────────────────── 直播源（IPTV / M3U）───────────────────
 
@@ -215,11 +219,13 @@ def load_candidates():
         if not api or api in seen or not is_cms_api(api):
             return
         tags = tags or []
-        adult = ("成人" in " ".join(tags)) or looks_adult(name, desc, api)
+        # 先洗掉 🔞/18+ 前缀再判：大而全站有正片，不能因为目录前缀被整源跳过
+        plain = ADULT_MARK.sub("", name or "").strip()
+        adult = ("成人" in " ".join(tags)) or looks_adult(plain, desc, api)
         if FILTER_ADULT and adult:
             return
         seen.add(api)
-        cand.append((clean_name(name), api, adult))
+        cand.append((clean_name(plain or name), api, adult))
 
     for label, url in CATALOGS:
         n0 = len(cand)
@@ -264,12 +270,6 @@ def load_candidates():
 # 必须用 test 兜底 —— 不加这步就会把能用的成人源全判死（实测踩过）
 PROBE_KEYS = [KEY, "test"]
 
-# 搜索结果里的成人分类（用于补判 isAdult；「伦理片」太普遍，不算）
-ADULT_CLASS_WORDS = ("里番", "无码", "番号", "中文字幕", "自拍", "偷拍", "人妻",
-                     "亚洲AV", "国产AV", "av片", "AV解说", "麻豆", "swag", "三级",
-                     "情色", "写真", "主播", "黑料", "欧美系列", "SM调教",
-                     "网爆黑料", "卡通动漫-成人")
-
 
 def probe(item):
     """返回 (name, api, is_adult, status, hits, note)；status: ok/nosearch/dead"""
@@ -299,14 +299,9 @@ def probe(item):
         lst = data.get("list") or []
         if lst:
             status, hits, used = "ok", len(lst), k
-            kinds = [str(it.get("type_name") or it.get("vod_class") or "")
-                     for it in lst[:12]]
             break
         status = "nosearch"
     dt = round(time.time() - t0, 2)
-    # 实测分类补判成人：如 155 这类「搜索出来全是成人分类」的综合站
-    if not adult and kinds:
-        adult = any(any(w in ty for w in ADULT_CLASS_WORDS) for ty in kinds)
     note = used if status == "ok" else dt
     return name, api, adult, status, hits, f"{dt}s/{note}"
 
