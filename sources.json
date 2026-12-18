@@ -1,7 +1,12 @@
 {
-  "name": "LibreTV 自动源列表（2026-12-18 23:42 UTC 实测）",
+  "name": "LibreTV 自动源列表（2026-12-18 23:50 UTC 实测）",
   "version": 3,
   "sources": [
+    {
+      "name": "155",
+      "url": "https://155api.com/api.php/provide/vod",
+      "isAdult": false
+    },
     {
       "name": "360",
       "url": "https://360zy.com/api.php/provide/vod/",
@@ -10,6 +15,11 @@
     {
       "name": "360资源(镜像)",
       "url": "https://360zyzz.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "JKUN",
+      "url": "https://jkunzyapi.com/api.php/provide/vod",
       "isAdult": false
     },
     {
@@ -73,6 +83,11 @@
       "isAdult": false
     },
     {
+      "name": "森林",
+      "url": "https://slapibf.com/api.php/provide/vod/",
+      "isAdult": false
+    },
+    {
       "name": "母鸡",
       "url": "https://mujiziyuan00.com/api.php/provide/vod",
       "isAdult": false
@@ -95,6 +110,11 @@
     {
       "name": "爱奇艺",
       "url": "https://iqiyizyapi.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "玉兔",
+      "url": "https://apiyutu.com/api.php/provide/vod/",
       "isAdult": false
     },
     {
@@ -148,6 +168,11 @@
       "isAdult": false
     },
     {
+      "name": "辣椒",
+      "url": "https://apilj.com/api.php/provide/vod/",
+      "isAdult": false
+    },
+    {
       "name": "速播",
       "url": "https://subocj.com/api.php/provide/vod/",
       "isAdult": false
@@ -185,6 +210,11 @@
     {
       "name": "魔都资源(b)",
       "url": "https://mdzyapi.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "鲨鱼",
+      "url": "https://shayuapi.com/api.php/provide/vod/",
       "isAdult": false
     },
     {
@@ -273,16 +303,6 @@
       "isAdult": false
     },
     {
-      "name": "155",
-      "url": "https://155api.com/api.php/provide/vod",
-      "isAdult": true
-    },
-    {
-      "name": "JKUN",
-      "url": "https://jkunzyapi.com/api.php/provide/vod",
-      "isAdult": true
-    },
-    {
       "name": "大X子",
       "url": "https://apidanaizi.com/api.php/provide/vod/",
       "isAdult": true
@@ -298,18 +318,13 @@
       "isAdult": true
     },
     {
+      "name": "杏吧",
+      "url": "https://xingba222.com/api.php/provide/vod",
+      "isAdult": true
+    },
+    {
       "name": "桃花",
       "url": "https://thzy1.me/api.php/provide/vod/",
-      "isAdult": true
-    },
-    {
-      "name": "森林",
-      "url": "https://slapibf.com/api.php/provide/vod/",
-      "isAdult": true
-    },
-    {
-      "name": "玉兔",
-      "url": "https://apiyutu.com/api.php/provide/vod/",
       "isAdult": true
     },
     {
@@ -323,18 +338,13 @@
       "isAdult": true
     },
     {
-      "name": "辣椒",
-      "url": "https://apilj.com/api.php/provide/vod/",
-      "isAdult": true
-    },
-    {
-      "name": "鲨鱼",
-      "url": "https://shayuapi.com/api.php/provide/vod/",
+      "name": "黄色仓库",
+      "url": "https://hsckzy888.com/api.php/provide/vod",
       "isAdult": true
     },
     {
       "name": "黄色仓库",
-      "url": "https://hsckzy888.com/api.php/provide/vod",
+      "url": "https://hsckzy.xyz/api.php/provide/vod",
       "isAdult": true
     },
     {
@@ -343,17 +353,7 @@
       "isAdult": true
     },
     {
-      "name": "🔞杏吧",
-      "url": "https://xingba222.com/api.php/provide/vod",
-      "isAdult": true
-    },
-    {
-      "name": "🔞黄色仓库",
-      "url": "https://hsckzy.xyz/api.php/provide/vod",
-      "isAdult": true
-    },
-    {
-      "name": "🔞黑料",
+      "name": "黑料",
       "url": "https://www.heiliaozyapi.com/api.php/provide/vod",
       "isAdult": true
     }
