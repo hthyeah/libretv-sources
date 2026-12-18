@@ -52,8 +52,14 @@ FILTER_ADULT = os.environ.get("FILTER_ADULT", "0") == "1"
 
 # ─────────────────── 点播源（Apple CMS 采集站）───────────────────
 
+# 社区源目录：多路合并，由 Actions 每天定时拉取（定期收集 → 自动更新）
+# 支持 4 种 JSON 形状：data / resources / api_site / sources，见 load_candidates
 CATALOGS = [
-    "https://mylazily.github.io/ziyuanzhan/data/online.json",
+    ("mylazily", "https://mylazily.github.io/ziyuanzhan/data/online.json"),
+    ("zhongqiuqiu53", "https://zhongqiuqiu53-coder.github.io/ziyuanzhan/data/online.json"),
+    ("decotv", "https://raw.githubusercontent.com/603711936/decotv-subscription/main/merged_config.json"),
+    ("rss1126", "https://raw.githubusercontent.com/rss1126/libretv-sources/main/libretv-sources.json"),
+    ("haojun", "https://raw.githubusercontent.com/haojun19980728-prog/libretv-source-list/main/libretv-sources.json"),
 ]
 
 FALLBACK = [
@@ -69,12 +75,13 @@ FALLBACK = [
     ("光速", "https://api.guangsuapi.com/api.php/provide/vod/"),
 ]
 
+# 强成人词：只放「基本只出现在成人站」的词，避免误伤综合站
+# （辣椒/香蕉/鲨鱼/樱花/奥斯卡/玉兔/乐播/大地 这类大而全站有正片，不算）
 ADULT_WORDS = [
-    "🔞", "成人", "福利", "麻豆", "豆豆", "辣椒", "黑料", "桃花", "黄色仓库",
-    "souav", "xxav", "xingba", "杏吧", "湿乐园", "番号", "fhapi", "av资源",
-    "搜av", "鲨鱼", "细胞", "香蕉", "飘零", "色猫", "老色", "奥斯卡", "樱花",
-    "jkun", "精品x", "danaizi", "大X子", "情色", "里番", "无码", "swag",
-    "meimei", "91porn", "supjav", "美少女", "白嫖", "水机", "香X儿",
+    "🔞", "成人", "福利", "麻豆", "黑料", "桃花", "黄色仓库", "souav", "xxav",
+    "xingba", "杏吧", "湿乐园", "番号", "fhapi", "av资源", "搜av", "色猫",
+    "老色", "danaizi", "大X子", "情色", "里番", "无码", "swag", "91porn",
+    "美少女", "白嫖", "水机", "香X儿", "黄av",
 ]
 
 NAME_SUFFIX = re.compile(r"(资源站|采集站|资源|影视站|影视)$")
@@ -171,69 +178,137 @@ def looks_adult(*parts):
 
 
 def is_cms_api(api):
-    return "api.php/provide/vod" in api or "provide/vod" in api
+    """Apple CMS 点播接口的各种形态（api/json.php 这类成人站也用标准 JSON）"""
+    return any(k in api for k in (
+        "api.php/provide/vod", "provide/vod", "api/json.php",
+        "inc/api.php", "inc/apijson.php", "apijson_vod.php"))
 
 
 def clean_name(name):
     return NAME_SUFFIX.sub("", name.strip()) or name.strip()
 
 
+def fetch_catalog(url, timeout=25):
+    """拉源目录：直连优先，失败依次走镜像（国内环境 raw 不可达时）"""
+    last = None
+    for prefix in [""] + LIVE_MIRRORS:
+        try:
+            body = fetch(prefix + url, timeout=timeout, limit=2_000_000)
+            json.loads(body)          # 必须是 JSON，否则换镜像
+            return body
+        except Exception as e:
+            last = e
+    raise last if last else RuntimeError("目录拉取失败")
+
+
 def load_candidates():
-    """返回 [(name, api, is_adult)] —— 社区目录优先，兜底补充，按 API 地址去重"""
+    """返回 [(name, api, is_adult)]
+
+    多目录合并（data / resources / api_site / sources 四种形状都认），
+    末尾用 FALLBACK 兜底，按 API 地址去重。
+    成人判定三路：目录 tags 标「成人」> 名字/描述命中强词 > 实测分类（在 probe 里补判）。
+    """
     seen, cand = set(), []
 
-    def add(name, api, desc=""):
+    def add(name, api, desc="", tags=None):
         api = (api or "").strip()
         if not api or api in seen or not is_cms_api(api):
             return
-        adult = looks_adult(name, desc, api)
+        tags = tags or []
+        adult = ("成人" in " ".join(tags)) or looks_adult(name, desc, api)
         if FILTER_ADULT and adult:
             return
         seen.add(api)
         cand.append((clean_name(name), api, adult))
 
-    for url in CATALOGS:
+    for label, url in CATALOGS:
+        n0 = len(cand)
         try:
-            data = json.loads(fetch(url))
-            for item in data.get("data", []):
-                add(item.get("name") or "", item.get("api") or "",
-                    item.get("description") or "")
-            print(f"[目录] {url} -> 累计 {len(cand)} 个候选（已按地址去重）",
-                  file=sys.stderr)
+            data = json.loads(fetch_catalog(url))
         except Exception as e:
-            print(f"[目录] {url} 拉取失败: {type(e).__name__}", file=sys.stderr)
+            print(f"[目录] {label} 拉取失败: {type(e).__name__}", file=sys.stderr)
+            continue
+
+        # ① data / resources 列表
+        rows = data.get("data") or data.get("resources") or []
+        if isinstance(rows, dict):
+            rows = list(rows.values())
+        for it in rows:
+            if isinstance(it, dict):
+                add(it.get("name") or "",
+                    it.get("api") or it.get("url") or "",
+                    it.get("description") or it.get("detail") or "",
+                    it.get("tags") or [])
+
+        # ② decotv 的 api_site：{key: {name, api}}
+        for k, v in (data.get("api_site") or {}).items():
+            if isinstance(v, dict):
+                add(v.get("name") or k,
+                    v.get("api") or v.get("url") or "",
+                    v.get("detail") or "")
+
+        # ③ rss1126 / haojun 的 sources
+        for s in data.get("sources") or []:
+            if isinstance(s, dict):
+                add(s.get("name") or "", s.get("url") or "", "")
+
+        print(f"[目录] {label}: +{len(cand) - n0} 个 → 累计 {len(cand)}",
+              file=sys.stderr)
 
     for n, u in FALLBACK:
         add(n, u)
-
     return cand
+
+
+# 探测关键词：正片站搜「流浪地球2」；成人站几乎搜不到正片，
+# 必须用 test 兜底 —— 不加这步就会把能用的成人源全判死（实测踩过）
+PROBE_KEYS = [KEY, "test"]
+
+# 搜索结果里的成人分类（用于补判 isAdult；「伦理片」太普遍，不算）
+ADULT_CLASS_WORDS = ("里番", "无码", "番号", "中文字幕", "自拍", "偷拍", "人妻",
+                     "亚洲AV", "国产AV", "av片", "AV解说", "麻豆", "swag", "三级",
+                     "情色", "写真", "主播", "黑料", "欧美系列", "SM调教",
+                     "网爆黑料", "卡通动漫-成人")
 
 
 def probe(item):
     """返回 (name, api, is_adult, status, hits, note)；status: ok/nosearch/dead"""
     name, api, adult = item
-    url = f"{api}?ac=videolist&wd={urllib.parse.quote(KEY)}"
-    referer = f"https://{api.split('//')[1].split('/')[0]}/"
+    base = api.split("?")[0]
+    referer = f"https://{base.split('//')[1].split('/')[0]}/"
     t0 = time.time()
-    try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": UA,
-            "Accept": "application/json, text/plain, */*",
-            "Referer": referer,
-        })
-        with urllib.request.urlopen(req, timeout=TIMEOUT, context=CTX) as r:
-            body = r.read(400_000).decode("utf-8", "ignore")
-        dt = round(time.time() - t0, 2)
+    status, hits, used, kinds = "dead", 0, "", []
+    for k in PROBE_KEYS:
+        url = f"{base}?ac=videolist&wd={urllib.parse.quote(k)}"
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": UA,
+                "Accept": "application/json, text/plain, */*",
+                "Referer": referer,
+            })
+            with urllib.request.urlopen(req, timeout=TIMEOUT, context=CTX) as r:
+                body = r.read(400_000).decode("utf-8", "ignore")
+        except Exception:
+            continue
         try:
             data = json.loads(body)
         except ValueError:
             if "暂不支持" in body or "不支持搜索" in body:
-                return name, api, adult, "nosearch", 0, dt
-            return name, api, adult, "dead", 0, dt
-        n = len(data.get("list") or [])
-        return name, api, adult, ("ok" if n else "nosearch"), n, dt
-    except Exception as e:
-        return name, api, adult, "dead", 0, type(e).__name__
+                status = "nosearch"
+            continue
+        lst = data.get("list") or []
+        if lst:
+            status, hits, used = "ok", len(lst), k
+            kinds = [str(it.get("type_name") or it.get("vod_class") or "")
+                     for it in lst[:12]]
+            break
+        status = "nosearch"
+    dt = round(time.time() - t0, 2)
+    # 实测分类补判成人：如 155 这类「搜索出来全是成人分类」的综合站
+    if not adult and kinds:
+        adult = any(any(w in ty for w in ADULT_CLASS_WORDS) for ty in kinds)
+    note = used if status == "ok" else dt
+    return name, api, adult, status, hits, f"{dt}s/{note}"
 
 
 # ─────────────────── 直播源构建 ───────────────────
@@ -321,6 +396,20 @@ def main():
                   file=sys.stderr)
             if status == "ok":
                 alive.append({"name": name, "url": api, "isAdult": bool(adult)})
+
+    # 归一化去重：http/https、尾斜杠、query 不同但实为同一接口的只留第一个
+    def api_key(s):
+        u = s["url"].split("?")[0].rstrip("/")
+        return re.sub(r"^http(s)?://", "", u).lower()
+
+    seen_k, uniq = set(), []
+    for s in alive:
+        k = api_key(s)
+        if k in seen_k:
+            continue
+        seen_k.add(k)
+        uniq.append(s)
+    alive = uniq
 
     alive.sort(key=lambda s: (s["isAdult"], s["name"]))
 
