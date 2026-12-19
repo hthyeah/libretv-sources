@@ -60,6 +60,7 @@ CATALOGS = [
     ("decotv", "https://raw.githubusercontent.com/603711936/decotv-subscription/main/merged_config.json"),
     ("rss1126", "https://raw.githubusercontent.com/rss1126/libretv-sources/main/libretv-sources.json"),
     ("haojun", "https://raw.githubusercontent.com/haojun19980728-prog/libretv-source-list/main/libretv-sources.json"),
+    ("ljfbin", "https://raw.githubusercontent.com/ljfbin2/tv-sources/main/sources.json"),
 ]
 
 FALLBACK = [
@@ -203,6 +204,55 @@ def fetch_catalog(url, timeout=25):
         except Exception as e:
             last = e
     raise last if last else RuntimeError("目录拉取失败")
+
+
+def api_key(s):
+    """源归一化 key：去 scheme / 尾斜杠 / query，用于去重与片库量匹配"""
+    u = s["url"].split("?")[0].rstrip("/")
+    return re.sub(r"^http(s)?://", "", u).lower()
+
+
+LIB_TIMEOUT = int(os.environ.get("LIB_TIMEOUT", "10"))
+LIB_WORKERS = int(os.environ.get("LIB_WORKERS", "8"))
+
+
+def measure_library(sources):
+    """并发拿每个源的片库总量（ac=videolist 的 total），失败记 0。
+
+    用途：LibreTV 列表顺序 = 订阅 JSON 顺序，把「片库大」的源排前面，
+    用户打开源管理先看到大库。测不到不影响功能，只影响排序。
+    """
+    def one(s):
+        base = s["url"]
+        sep = "&" if "?" in base else "?"
+        full = base + sep + "ac=videolist&pg=1"
+        try:
+            req = urllib.request.Request(full, headers={
+                "User-Agent": UA,
+                "Accept": "application/json, text/plain, */*",
+            })
+            with urllib.request.urlopen(req, timeout=LIB_TIMEOUT, context=CTX) as r:
+                raw = r.read(200_000).decode("utf-8", "ignore")
+            if not raw.strip():
+                return (api_key(s), 0)
+            d = json.loads(raw)
+            total = d.get("total")
+            if total is None and d.get("pagecount"):
+                total = int(d["pagecount"]) * int(d.get("limit") or 20)
+            return (api_key(s), int(total) if total else 0)
+        except Exception:
+            return (api_key(s), 0)
+
+    lib = {}
+    if not sources:
+        return lib
+    with ThreadPoolExecutor(max_workers=LIB_WORKERS) as ex:
+        for f in as_completed([ex.submit(one, s) for s in sources]):
+            k, n = f.result()
+            lib[k] = n
+    got = sum(1 for v in lib.values() if v > 0)
+    print(f"  片库量: {got}/{len(sources)} 个源拿到总数", file=sys.stderr)
+    return lib
 
 
 def load_candidates():
@@ -393,10 +443,6 @@ def main():
                 alive.append({"name": name, "url": api, "isAdult": bool(adult)})
 
     # 归一化去重：http/https、尾斜杠、query 不同但实为同一接口的只留第一个
-    def api_key(s):
-        u = s["url"].split("?")[0].rstrip("/")
-        return re.sub(r"^http(s)?://", "", u).lower()
-
     seen_k, uniq = set(), []
     for s in alive:
         k = api_key(s)
@@ -406,7 +452,9 @@ def main():
         uniq.append(s)
     alive = uniq
 
-    alive.sort(key=lambda s: (s["isAdult"], s["name"]))
+    # 片库量排序：普通源在前、片库大的靠前；成人源与测不到量的排后面
+    lib = measure_library(alive)
+    alive.sort(key=lambda s: (s["isAdult"], -lib.get(api_key(s), 0), s["name"]))
 
     # ② 直播源
     n_live = 0
