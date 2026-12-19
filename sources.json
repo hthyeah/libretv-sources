@@ -1,5 +1,5 @@
 {
-  "name": "LibreTV 自动源列表（2026-12-19 00:16 UTC 实测）",
+  "name": "LibreTV 自动源列表（2026-12-19 21:01 UTC 实测）",
   "version": 3,
   "sources": [
     {
@@ -123,16 +123,6 @@
       "isAdult": false
     },
     {
-      "name": "速播",
-      "url": "https://subocj.com/api.php/provide/vod/",
-      "isAdult": false
-    },
-    {
-      "name": "🎬速播",
-      "url": "https://subocaiji.com/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "紅牛資源",
       "url": "http://hongniuzy2.com/api.php/provide/vod/from/hnm3u8",
       "isAdult": false
@@ -175,11 +165,6 @@
     {
       "name": "🎬虎牙",
       "url": "https://www.huyaapi.com/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "极速",
-      "url": "https://jszyapi.com/api.php/provide/vod/",
       "isAdult": false
     },
     {
@@ -233,6 +218,11 @@
       "isAdult": false
     },
     {
+      "name": "新极品",
+      "url": "https://jipinvip1.com/api.php/provide/vod/",
+      "isAdult": false
+    },
+    {
       "name": "360资源(镜像)",
       "url": "https://360zyzz.com/api.php/provide/vod",
       "isAdult": false
@@ -240,11 +230,6 @@
     {
       "name": "精品X",
       "url": "https://www.jingpinx.com/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "爱奇艺",
-      "url": "https://iqiyizyapi.com/api.php/provide/vod",
       "isAdult": false
     },
     {
@@ -283,8 +268,38 @@
       "isAdult": false
     },
     {
-      "name": "新极品",
-      "url": "https://jipinvip1.com/api.php/provide/vod/",
+      "name": "最大",
+      "url": "http://zuidazy.me/api.php/provide/vod/",
+      "isAdult": false
+    },
+    {
+      "name": "极速",
+      "url": "https://jszyapi.com/api.php/provide/vod/",
+      "isAdult": false
+    },
+    {
+      "name": "爱奇艺",
+      "url": "https://iqiyizyapi.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "艾旦",
+      "url": "https://lovedan.net/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "速播",
+      "url": "https://subocj.com/api.php/provide/vod/",
+      "isAdult": false
+    },
+    {
+      "name": "🎬最大",
+      "url": "https://api.zuidapi.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "🎬速播",
+      "url": "https://subocaiji.com/api.php/provide/vod",
       "isAdult": false
     },
     {
